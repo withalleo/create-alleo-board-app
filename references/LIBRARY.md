@@ -932,6 +932,33 @@ const text = await alleo.fetchProtectedUrlText('crmApi', 'https://api.example.co
 
 ---
 
+### `openProtectedWebSocket`
+
+```ts
+openProtectedWebSocket(keyId: string, url: string | URL, protocols?: string | string[]): AlleoProtectedWebSocket
+```
+
+Opens a **live, authenticated WebSocket connection** through the same backend proxy as `fetchProtectedUrl*`. Use it for real-time services that need a key or token (live prices, chat, streaming AI, push updates). The real socket lives in the parent widget, which adds the credential to the handshake; the iframe only exchanges messages and never sees the secret.
+
+```js
+const socket = alleo.openProtectedWebSocket('liveQuotes', 'wss://stream.example.com/v1/quotes')
+socket.onopen = () => socket.send(JSON.stringify({ subscribe: ['AAPL', 'MSFT'] }))
+socket.onmessage = (event) => console.log(JSON.parse(event.data))
+socket.onerror = (event) => console.warn('WebSocket error', event.message)
+socket.onclose = (event) => console.log('closed', event.code, event.reason)
+```
+
+- Returns an `AlleoProtectedWebSocket`, which behaves like a browser `WebSocket`: `readyState` (`CONNECTING` 0, `OPEN` 1, `CLOSING` 2, `CLOSED` 3), `send(data)`, `close(code?, reason?)`, `protocol`, `extensions`, `url`, `binaryType` (`'blob'` by default, or `'arraybuffer'`), the `onopen` / `onmessage` / `onerror` / `onclose` properties, and `addEventListener()`. Error events carry a readable `event.message`.
+- `send()` accepts strings (text frames) and `ArrayBuffer`, typed arrays, `DataView`, or `Blob` (binary frames). Like `WebSocket`, it throws `InvalidStateError` while still connecting - send from `onopen` or later.
+- `keyId` is **required** and must match a key of `allowedProtectedBackends` whose schema declares `"connection": "WebSocket"` and lists the exact `wss://` URL in `allowedUrls` (see the [import footer](./IMPORT-FOOTER.md#protected-backend-connections)). `url` must start with `wss://`. A missing `keyId` or a non-`wss://` URL throws immediately. **There is no public (`null`) variant**: for a public WebSocket server, use the native `new WebSocket(url)` directly.
+- Requires **Enable Alleo board features for enclosed content** + **Enable backend proxy for secure API and WebSocket access**, plus a credential entered by a board owner via "Configure External Connection".
+- A refused or failed connection fires `error` and then `close`. Code `1008` means the board app refused it (feature off, URL not allowed, no key configured, too many connections, rate limit) - do not retry automatically in that case. Code `1006` means the connection failed or was lost - retrying after a delay is fine.
+- Limits (organization configurable): at most **4** open connections per board app, outgoing messages up to **1 MB**, and at most 20 connection attempts and 500 sent messages per 10 seconds. A rejected message fires `error` without closing the connection.
+- Connections are **per user and not synchronized**. They are closed whenever the board app reloads, scrolls off-screen (when "Unload when off-screen" is on), or its settings change. Open them after `alleo.initialize()` and reconnect from `onclose` when the connection is still needed.
+- There is no `bufferedAmount` back-pressure: keep message rates reasonable.
+
+---
+
 ## Microphone (`alleo.mic`)
 
 The iframe runs in a sandboxed origin and cannot call `navigator.mediaDevices.getUserMedia()` itself. The `alleo.mic` namespace delegates capture to the parent Alleo widget over `postMessage`. The parent records the microphone, slices the stream into short audio chunks (**maximum 200 ms per chunk**) and forwards them back to the iframe, where the library reassembles them into a live `MediaStream` you can use just like a normal `getUserMedia` result.
@@ -1143,3 +1170,4 @@ This includes:
 - **WebAuthn / Credential Management** - `navigator.credentials` is blocked.
 - **Device sensors** - Accelerometer, gyroscope, ambient light sensor, etc. are unavailable.
 - **Shared origin** - The iframe runs in a unique opaque origin, so it cannot access resources from the parent page via `document.domain` or same-origin APIs.
+- **Authenticated WebSockets** - A native `new WebSocket()` cannot carry a stored credential. Use [`openProtectedWebSocket`](#openprotectedwebsocket) for WebSocket services that need a key; native WebSockets still work for public servers.
