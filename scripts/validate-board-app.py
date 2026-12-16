@@ -416,9 +416,12 @@ def check_usage(settings, html, report):
     if isinstance(incoming, list) and incoming and 'onIncomingAction' not in used:
         report.error('incomingActions are declared but alleo.onIncomingAction is never used.')
 
-    if 'fetchProtectedUrl' in code and re.search(r'keyId\s*:\s*null|,\s*null\s*[,)]', code):
-        if not settings.get('allowedPublicUrls'):
-            report.warn('fetchProtectedUrl* with keyId null needs a non-empty "allowedPublicUrls".')
+    public_fetch = re.search(
+        r'(?<![\w$.])alleo\s*\??\.\s*fetchProtectedUrl(?:JSON|Text|Binary)\s*\(\s*null\s*,',
+        code,
+    )
+    if public_fetch and not settings.get('allowedPublicUrls'):
+        report.error('fetchProtectedUrl* with keyId null needs a non-empty "allowedPublicUrls".')
 
     for label, pattern in BLOCKED_APIS.items():
         if re.search(pattern, code):
@@ -433,9 +436,13 @@ def check_scripts_syntax(html, report):
         return
     scripts = re.findall(r'<script\b(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', strip_comments(html), re.S | re.I)
     for index, (attrs, body) in enumerate(scripts):
-        if not body.strip() or re.search(r'type\s*=\s*["\']?(?!text/javascript|module)', attrs, re.I):
+        type_match = re.search(r'''(?:^|\s)type\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))''', attrs, re.I)
+        script_type = ''
+        if type_match:
+            script_type = next(value for value in type_match.groups() if value is not None).strip().lower()
+        if not body.strip() or script_type not in ('', 'text/javascript', 'application/javascript', 'module'):
             continue
-        suffix = '.mjs' if 'module' in attrs else '.js'
+        suffix = '.mjs' if script_type == 'module' else '.js'
         with tempfile.NamedTemporaryFile('w', suffix=suffix, delete=False, encoding='utf-8') as handle:
             handle.write(body)
             temp = handle.name

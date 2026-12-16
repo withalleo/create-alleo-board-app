@@ -64,7 +64,7 @@ The GitHub repository distributes the standalone skill. Use the full plugin ZIP 
 
 ### Use another chat assistant
 
-If your assistant supports uploading skills, use the standalone skill ZIP with its skill upload feature. Follow the host's requirements for enabling skills and code execution. You can also use the ready-made ChatGPT assistant linked above.
+If your assistant supports uploading skills, use the standalone skill ZIP with its skill upload feature. Follow the host's requirements for enabling skills and code execution.
 
 If your assistant accepts custom instructions and uploaded knowledge files:
 

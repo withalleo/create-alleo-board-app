@@ -10,8 +10,8 @@ Read the [Protected backend connections](./AI-INSTRUCTIONS.md#protected-backend-
 
 Every sample shows two parts:
 
-1. **Footer fragment** - the `allowedProtectedBackends` entry to merge into the `WIDGETSETTINGS` footer. Every footer that uses one also needs `"enableIframeCommunication": true`, `"enableBackendProxy": true`, and the used `fetchProtectedUrl*` names in `requiredAPIfunctions`. The fragments use `jsonc` comments for explanation only - **the real footer must be plain JSON with no comments**.
-2. **Call** - the matching `alleo.fetchProtectedUrl*` call. The `keyId` (first argument) must be identical to the key in the footer. The calls are partial snippets - in a real board app they live inside a board app class method, after the SDK is loaded.
+1. **Footer fragment** - the `allowedProtectedBackends` entry to merge into the `WIDGETSETTINGS` footer. Every footer that uses one also needs `"enableIframeCommunication": true`, `"enableBackendProxy": true`, and the used `fetchProtectedUrl*` / `openProtectedWebSocket` names in `requiredAPIfunctions`. The fragments use `jsonc` comments for explanation only - **the real footer must be plain JSON with no comments**.
+2. **Call** - the matching `alleo.fetchProtectedUrl*` call (or `alleo.openProtectedWebSocket` for [live connections](#live-connections-websocket)). The `keyId` (first argument) must be identical to the key in the footer. The calls are partial snippets - in a real board app they live inside a board app class method, after the SDK is loaded.
 
 Also tell the user, in the plan and in `WIDGETHELP`:
 
@@ -45,6 +45,8 @@ Never put the key itself in the HTML, the footer, or the conversation.
 | [DeepL](#deepl)                                                                     | `deepl`                          | `"Header"`     | `"Authorization=DeepL-Auth-Key {{secret.token}}"` | -                           |
 | [NewsAPI](#newsapi)                                                                 | `newsApi`                        | `"Header"`     | `"X-Api-Key={{secret.token}}"`                    | -                           |
 | [Own API with login](#your-own-api-with-a-usernamepassword-login)                   | `myBackend`                      | `"Header"`     | `"Authorization=Bearer {{providerResponse}}"`     | ✅                          |
+| [Finnhub live trades (WebSocket)](#finnhub-live-trades)                             | `finnhub`                        | `"QueryParam"` | `"token={{secret.token}}"`                        | -                           |
+| [Deepgram live transcription (WebSocket)](#deepgram-live-transcription)             | `deepgram`                       | `"Header"`     | `"Authorization=Token {{secret.token}}"`          | -                           |
 
 Endpoints, API versions, and model names below were correct when written; check the provider's current docs when the user asks for a specific feature.
 
@@ -52,11 +54,11 @@ Endpoints, API versions, and model names below were correct when written; check 
 
 ## Common rules for every sample
 
-- **Use `https://` URLs only.** Other schemes are rejected.
+- **Use `https://` URLs only** for `fetchProtectedUrl*`, and `wss://` URLs only for `openProtectedWebSocket`. Other schemes are rejected.
 - **`allowedUrls` without a query string.** Matching ignores `?…` and allows the listed path plus anything below it after a `/`. Keep the list as narrow as the board app allows.
 - **Never add the credential header/parameter yourself.** The proxy adds it from `template`. Do send other non-secret headers the API needs (`Content-Type`, `anthropic-version`, `Notion-Version`, `Accept`, …).
 - **Bodies:** use `JSON.stringify(...)`, an `ArrayBuffer`, or a `Blob`. `FormData` can't be sent, so multipart uploads (e.g. audio transcription) need a hand-built multipart `Blob` with your own boundary.
-- **No streaming.** Responses arrive in one piece; set `stream: false` (or leave it out) on AI APIs.
+- **No streaming over `fetchProtectedUrl*`.** Responses arrive in one piece; set `stream: false` (or leave it out) on AI APIs. When the service offers a WebSocket API for live data, use [`openProtectedWebSocket`](#live-connections-websocket) instead.
 - **Error handling:** any non-2xx response throws an `Error` that contains only the status code (the error body is not available). Use `try/catch`, show a short message, and (if relevant) suggest the board owner checks the key via **Configure External Connection**.
 - **Preferred shared keys** (`OpenWeatherMapApiKey`, `GoogleMapsApiKey`, `SendGridApiKey`, `ResendApiKey`, `AiService`, `AiService-ImageGenerate`, `AiService-SpeechRecognition`, `AiService-TextToSpeech`) may already be set up by the organization. Use them for the endpoints listed in AI-INSTRUCTIONS.md. For other endpoints of the same service, use your own `keyId` so the board owner sets up a matching key.
 
@@ -849,6 +851,98 @@ const reports = await alleo.fetchProtectedUrlJSON('myBackend', 'https://api.exam
 ```
 
 If the login endpoint returns the token in a response **header** instead (e.g. `X-Auth-Token`), use `"source": "Headers"` and `"valueSelector": "X-Auth-Token"`.
+
+---
+
+## Live connections (WebSocket)
+
+Use `alleo.openProtectedWebSocket(keyId, url)` for services that push data over a WebSocket and need a key. The schema uses `"connection": "WebSocket"` and lists the `wss://` URL; the proxy adds the key to the handshake (as a query parameter or header), exactly as for HTTP. The returned object behaves like a browser `WebSocket`.
+
+Rules on top of the [common rules](#common-rules-for-every-sample):
+
+- A real `keyId` is required - there is no public (`null`) variant. Public WebSocket servers use the native `new WebSocket(url)` and need no footer entry.
+- Open the socket after `await alleo.initialize()`. Reconnect from `onclose` after a delay, but **not** on close code `1008` (the board app refused the connection: feature off, URL not allowed, key missing, or a limit was hit).
+- Only APIs that authenticate the **handshake** (query parameter or header) work. APIs that expect the secret inside the first message after connecting cannot be used, because the content never has the secret.
+- Limits: 4 open connections per board app, outgoing messages up to 1 MB, 20 connection attempts and 500 sent messages per 10 seconds.
+
+### Finnhub live trades
+
+Key in the `token` query parameter. Messages are JSON.
+
+```jsonc
+"allowedProtectedBackends": {
+    "finnhub": {
+        "backendSchemas": [
+            {
+                "method": "QueryParam",
+                "template": "token={{secret.token}}",
+                "connection": "WebSocket",
+                "allowedUrls": ["wss://ws.finnhub.io"]
+            }
+        ]
+    }
+}
+```
+
+```js
+/** Streams live trades for the configured symbols. */
+connectTrades() {
+    this.socket = alleo.openProtectedWebSocket('finnhub', 'wss://ws.finnhub.io')
+    this.socket.onopen = () => this.symbols.forEach((symbol) => this.socket.send(JSON.stringify({ type: 'subscribe', symbol })))
+    this.socket.onmessage = (event) => {
+        const message = JSON.parse(event.data)
+        if (message.type === 'trade') this.renderTrades(message.data)
+    }
+    this.socket.onclose = (event) => {
+        if (event.code !== 1008) setTimeout(() => this.connectTrades(), 5000)
+    }
+}
+```
+
+### Deepgram live transcription
+
+Key in the `Authorization` header (`Token <key>`). Send microphone audio (from [`alleo.mic`](./LIBRARY.md#microphone-alleomic)) as binary messages; transcripts arrive as JSON. Also needs `iframeAllowMicrophone: true`.
+
+```jsonc
+"allowedProtectedBackends": {
+    "deepgram": {
+        "backendSchemas": [
+            {
+                "method": "Header",
+                "template": "Authorization=Token {{secret.token}}",
+                "connection": "WebSocket",
+                "allowedUrls": ["wss://api.deepgram.com/v1/listen"]
+            }
+        ]
+    }
+}
+```
+
+```js
+/** Streams microphone audio to Deepgram and shows the live transcript. */
+startTranscription() {
+    this.socket = alleo.openProtectedWebSocket('deepgram', 'wss://api.deepgram.com/v1/listen?smart_format=true')
+    this.socket.onmessage = (event) => {
+        const transcript = JSON.parse(event.data)?.channel?.alternatives?.[0]?.transcript
+        if (transcript) this.appendTranscript(transcript)
+    }
+    const unsubscribeTrack = alleo.mic.onTrack((stream) => {
+        this.recorder = new MediaRecorder(stream)
+        this.recorder.ondataavailable = (event) => {
+            if (event.data.size && this.socket.readyState === 1) this.socket.send(event.data)
+        }
+        this.recorder.start(250)
+    })
+    this.socket.onopen = () => alleo.mic.start()
+    this.socket.onclose = () => {
+        unsubscribeTrack()
+        if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop()
+        alleo.mic.stop()
+    }
+}
+```
+
+Keys the board owner enters after import: the plain Finnhub API key for `finnhub`, and the plain Deepgram API key for `deepgram`.
 
 ---
 

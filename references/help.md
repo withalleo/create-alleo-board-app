@@ -1,4 +1,4 @@
-The Board App widget lets you **embed content inside your board** in a secure, separate frame. The frame keeps the content isolated from the rest of the board.
+The Board App widget lets you **embed content inside your board** in a secure, separate frame. A new app shows a placeholder icon until you import an app or choose a source, unless your organization has configured other starting content.
 
 You can embed a **website** (by its web address), your own **custom HTML** code, or an **uploaded file**, such as an HTML page.
 
@@ -10,24 +10,24 @@ The Board App widget is in beta and may change significantly. Use it with cautio
 
 ### Show your own HTML
 
-1. Open the settings dialog and go to the **Source** tab.
-2. Set **Source** to **Custom HTML**.
+1. Open the settings dialog and go to the **Custom source** tab.
+2. Under **Source for your app**, choose **Custom HTML (copy-paste your content)**.
 3. Paste your code into **Custom HTML**. You can paste a full page or a fragment.
 4. If your code uses JavaScript, go to the **Security** tab and turn on **Allow scripts**.
 5. Close the settings dialog.
 
 ### Show an uploaded file
 
-1. Open the settings dialog and go to the **Source** tab.
-2. Set **Source** to **File**.
+1. Open the settings dialog and go to the **Custom source** tab.
+2. Under **Source for your app**, choose **File (select from the file assets)**.
 3. Choose a file in **File**, or upload one.
 
-If the file picker rejects an HTML file, rename it to a .txt file and upload the renamed copy.
+Use **Import** for a packaged board app when you also want to apply its saved settings.
 
 ### Show a website
 
-1. Open the settings dialog and go to the **Source** tab.
-2. Set **Source** to **URL**.
+1. Open the settings dialog and go to the **Custom source** tab.
+2. Under **Source for your app**, choose **URL (use any https:// URL)**.
 3. Enter the address in **URL**. Use an address that starts with `https://`. Addresses that start with `http://` also work, but `https://` is recommended.
 4. Close the settings dialog.
 
@@ -44,7 +44,7 @@ Use the **Import** tab to set up the board app from a board app file, such as a 
 - Content cannot save data in the browser. Use **Enable synchronizing status** under **Board features** for data that must be kept.
 - Pop-up windows, downloads, full screen, and alert boxes are blocked unless your organization allows them.
 - Camera, screen sharing, and location are not available.
-- Direct requests to other websites may fail. Use the protected connection for internet data (see **Enable backend proxy for secure API access** under Board features).
+- Direct requests to other websites may fail. Use the protected connection for internet data (see **Enable backend proxy for secure API and WebSocket access** under Board features).
 - With **Unload when off-screen** on, the content reloads each time it comes back into view, so it starts over.
 - Your organization may turn some of these options off or lock them.
 - Strict security applies to every user, including board owners with authoring access. It blocks the microphone, orientation lock, and unsecure options, and keeps the referrer policy at **no-referrer**, even after an import.
@@ -71,7 +71,7 @@ Changes the font that your content can use. The button appears only when **Font 
 
 ### Configure External Connection `<connection name>`
 
-Opens a dialog where the board owner enters the key for an external connection, such as an API key. Alleo stores the key, and the content never sees it. One button appears for each connection that the board app uses. Only board owners see these buttons, and they appear when **Enable backend proxy for secure API access (including 3rd party services)** is on.
+Opens a dialog where the board owner enters the key for an external connection, such as an API key. Alleo stores the key, and the content never sees it. One button appears for each connection that the board app uses. Only board owners see these buttons, and they appear when **Enable backend proxy for secure API and WebSocket access (including 3rd party services)** is on.
 
 ## Settings
 
@@ -79,7 +79,7 @@ Open the settings dialog with the board app's settings button. The settings are 
 
 ### Import
 
-Board owners see this tab. Without authoring access, it contains only **Pick from organization assets**. Owners with authoring access see all import, creation, and export options below.
+Board owners see this tab. Without authoring access, it contains only **Pick from organization assets**. Owners with authoring access can also upload a local file and access the creation tools.
 
 #### Pick from organization assets
 
@@ -95,6 +95,18 @@ Shown to board owners with authoring access. Opens the asset picker, starting wi
 
 Works like **Pick from the assets**, but you choose the file from your computer. Requires a board owner with authoring access.
 
+#### Download AI skills
+
+Downloads the board app creator skills for AI coding agents, including Claude, Codex, GitHub Copilot, Cursor, and Gemini CLI. Follow the installation instructions included in the download. If the download fails, the board app tries to open it in a new tab.
+
+#### AI skill on github
+
+Opens the board app creator skill repository in a new tab.
+
+#### Board app creator on ChatGPT
+
+Opens a ready-made chat that helps you create a board app, in a new tab.
+
 #### Introduction to board apps
 
 Opens an introduction to board apps in a new tab.
@@ -103,41 +115,25 @@ Opens an introduction to board apps in a new tab.
 
 Opens the help for this board app.
 
-#### Download AI skills
-
-Downloads the board app creator skills for AI coding agents, including Claude, Codex, GitHub Copilot, Cursor, and Gemini CLI. Follow the installation instructions included in the download. If the download fails, the board app tries to open it in a new tab.
-
-#### Board app creator on ChatGPT
-
-Opens a ready-made chat that helps you create a board app, in a new tab.
-
-#### AI template repository
-
-Opens the template project for developers who build board apps, in a new tab.
-
-#### Download file
-
-Saves the current board app, with its content and settings, as a board app file. You can import that file into another board app or board. Requires a board owner with authoring access.
-
-### Source
+### Custom source
 
 This tab is available only to board owners with authoring access.
 
-#### Source
+#### Source for your app
 
-Choose **Custom HTML**, **URL**, or **File**. The field below changes to match your choice. Currently HTML, XHTML, and SVG files are supported. Default: **Custom HTML**.
+Choose **Empty app (shows default placeholder)** to display the placeholder. This is the default. Choose **Custom HTML**, **URL**, or **File** to enter or select content. Only the field for your choice appears.
 
 #### Custom HTML
 
-The HTML code to show, either a full page or a fragment. Required when **Source** is **Custom HTML**. Until you add your own code, the board app shows a short "HELLO ALLEO!" placeholder. Your organization may set a different placeholder.
+The HTML code to show, either a full page or a fragment. Required when you choose **Custom HTML**. Your organization can configure the empty app's placeholder separately.
 
 #### URL
 
-The web address to show. Required when **Source** is **URL**. Enter a valid address starting with `https://` (or `http://`). Invalid addresses show an error in the settings dialog and cannot be saved.
+The web address to show. Required when you choose **URL**. Enter a valid address starting with `https://` (or `http://`). Invalid addresses show an error in the settings dialog and cannot be saved.
 
 #### File
 
-The file to show. Required when **Source** is **File**. Choose a file from the board's assets, or upload one. If the picker rejects an HTML file, rename it to a .txt file and upload the renamed copy.
+Required when you choose **File**. Select an HTML, HTM, XHTML, SVG, or board app file from the available assets. This displays the file contents. To apply a board app's saved settings, use **Import**.
 
 ### Display
 
@@ -221,7 +217,7 @@ Board owners with authoring access can change the feature switches. Other editor
 
 Lets the content talk to the board. Turn it on only if your content uses the Alleo Board App SDK. The options below are hidden, or have no effect, until this is on. Default: off.
 
-#### More information
+#### Open help
 
 Opens the help for this board app.
 
@@ -237,9 +233,9 @@ Where new objects from the content are placed: inside a container on the board, 
 
 Shares the status that the content sends with everyone who has the board app open. Default: off.
 
-#### Enable backend proxy for secure API access (including 3rd party services)
+#### Enable backend proxy for secure API and WebSocket access (including 3rd party services)
 
-Lets the content make web requests through the board's secure connection. Content needs this to reach internet services, including public data. Services that need a key use a connection that the board owner sets up with **Configure External Connection** in the widget bar. Default: off.
+Lets the content make web requests through the board's secure connection. Content needs this to reach internet services, including public data. Services that need a key use a connection that the board owner sets up with **Configure External Connection** in the widget bar. The same connections also let the content keep a live WebSocket (`wss://`) connection open to a service, for example for real-time updates. Live connections need a key, stay open only while the board app is loaded, and are closed when it reloads or unloads off-screen. Default: off.
 
 #### Allow access to the microphone
 
@@ -277,6 +273,12 @@ The actions that your content can start on the board. Each one has a label, an a
 
 The actions from the board that your content can receive. Each one has a label, an action id, and optional parameters. See **Effects** under Actions. Only shown when board features are on.
 
+### Export
+
+#### Download this board app
+
+Available to board owners with authoring access. Save any edits and reopen settings before downloading. The file includes the saved content, settings, and any help included with the app. You can import it on another board. Data entered while using the app stays on the original board.
+
 ## Actions
 
 You define your own triggers and incoming actions in the **Actions** tab, and the board app adds the items below. Other board items can also request content replacement.
@@ -301,7 +303,8 @@ Each incoming action you add in the **Actions** tab can receive data from the bo
 
 Replaces the app's HTML, website, or source file when another board item requests it. Each request requires a board owner with authoring access. Other users see a permission error and the existing content stays unchanged. Unavailable for integrated apps. Organization security restrictions still apply to replacement content.
 
-- Parameters: source type - Custom HTML, URL, or File; content - the HTML, web address, or asset identifier for that source.
+- Choose Custom HTML, URL, or File and supply the HTML, web address, or asset identifier.
+- Choosing the empty app clears the stored HTML, web address, and file selection and shows the placeholder.
 
 ### Action flow values
 

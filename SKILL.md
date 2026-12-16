@@ -4,7 +4,7 @@ description: Plan, generate, revise, and verify a single importable HTML Alleo b
 license: Proprietary. All rights reserved Max Minds, LLC dba Alleo. See LICENSE.
 compatibility: Works in any agent that can read the bundled reference files and return one complete HTML file or code block. A shell, Node.js, or Python is optional and only used for local verification.
 metadata:
-    version: "1.0.98"
+    version: "1.0.101"
     author: Alleo
 ---
 
